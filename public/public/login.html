@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aula Virtual — Electrónica</title>
+  <style>
+    :root {
+      --pcb-dark: #0b192c;
+      --accent: #00d4ff;
+      --gold: #f59e0b;
+      --card: #112238;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background-color: var(--pcb-dark);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.08), transparent 40%),
+        linear-gradient(rgba(30, 111, 92, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 111, 92, 0.14) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      padding: 1rem;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 410px;
+      background: var(--card);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      border-top: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .chip-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(0, 212, 255, 0.12);
+      border: 1px solid var(--accent);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-family: monospace;
+      font-size: 1rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .desc {
+      margin: 0 0 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: #cbd5e1;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid #294163;
+      background: #0a1525;
+      color: #fff;
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15);
+    }
+
+    button {
+      width: 100%;
+      padding: 0.78rem;
+      border: 0;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #00b4d8);
+      color: #041322;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+
+    .error {
+      margin-top: 0.9rem;
+      min-height: 1.2rem;
+      font-size: 0.86rem;
+      color: #f87171;
+      text-align: center;
+    }
+
+    .access-note {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-box">
+    <div class="brand">
+      <div class="chip-icon" aria-hidden="true">IC-555</div>
+      <div>
+        <h1>ElectroLab Virtual</h1>
+        <span>Cátedra de Electrónica Analógica y Digital</span>
+      </div>
+    </div>
+
+    <p class="desc">
+      Inicia sesión para acceder a guías de laboratorio, simulaciones, prácticas y evaluaciones de la materia.
+    </p>
+
+    <form id="loginForm">
+      <label for="username">Usuario o Cédula</label>
+      <input id="username" name="username" type="text" placeholder="Ej. estudiante01" required autocomplete="username" />
+
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" placeholder="••••••••" required autocomplete="current-password" />
+
+      <button type="submit">Conectar al Aula</button>
+      <div class="error" id="errorMsg" role="alert"></div>
+    </form>
+
+    <div class="access-note">
+      El registro crea únicamente cuentas de estudiante. Para acceder como docente, solicita una cuenta institucional al administrador.
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const errorMsg = document.getElementById("errorMsg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorMsg.textContent = "";
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: form.username.value.trim(),
+          password: form.password.value
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        errorMsg.textContent = data.error || "Error al iniciar sesión.";
+        return;
+      }
+
+      window.location.href = "/aula.html";
+    });
+  </script>
+</body>
+</html>

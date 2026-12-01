@@ -1,0 +1,599 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel — ElectroLab Virtual</title>
+  <style>
+    :root {
+      --pcb-dark: #0b192c;
+      --accent: #00d4ff;
+      --gold: #f59e0b;
+      --card: #112238;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--pcb-dark); color: var(--text); }
+    header { background: #112238; border-bottom: 1px solid rgba(0, 212, 255, 0.25); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .user-info { display: flex; align-items: center; gap: 1rem; }
+    .brand-name { display: inline-flex; align-items: center; gap: 0.6rem; }
+    .brand-icon { width: 34px; height: 34px; padding: 5px; border: 1px solid rgba(0, 212, 255, 0.45); border-radius: 9px; color: var(--accent); background: rgba(0, 212, 255, 0.1); }
+    .brand-icon svg { display: block; width: 100%; height: 100%; }
+    .badge { background: rgba(245, 158, 11, 0.18); color: #fbbf24; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .btn-out { background: transparent; border: 1px solid #f87171; color: #f87171; padding: 0.45rem 0.85rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+    main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1.25rem; }
+    h2 { margin: 0 0 1rem; color: #38bdf8; font-size: 1.25rem; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid rgba(148,163,184,0.15); padding-bottom: 0.5rem; overflow-x: auto; }
+    .tab { background: transparent; border: 1px solid rgba(0,212,255,0.35); color: var(--muted); padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+    .tab.active { background: rgba(0,212,255,0.15); color: var(--accent); border-color: var(--accent); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: var(--card); border: 1px solid #1e3a5f; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .card h3 { margin: 0 0 0.75rem; color: #38bdf8; font-size: 1.05rem; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.75rem; }
+    .row > * { flex: 1 1 150px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; font-weight: 600; }
+    input, select, textarea { width: 100%; padding: 0.55rem 0.7rem; border-radius: 6px; border: 1px solid #294163; background: #0a1525; color: #fff; font-size: 0.9rem; }
+    textarea { min-height: 80px; resize: vertical; }
+    textarea.teacher-description { min-height: 180px; }
+    button.primary { background: linear-gradient(135deg, #0284c7, #00b4d8); color: #041322; border: 0; border-radius: 6px; padding: 0.55rem 1rem; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    button.secondary { background: transparent; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0.55rem 1rem; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    button.small { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+    button.danger { background: transparent; border: 1px solid var(--bad); color: var(--bad); border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.75rem; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #1e3a5f; color: var(--muted); }
+    th { color: var(--accent); font-weight: 700; }
+    tr:hover td { background: rgba(0,212,255,0.05); }
+    .empty { color: var(--muted); font-size: 0.85rem; padding: 1rem 0; text-align: center; }
+    .tag { display: inline-block; font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 4px; background: rgba(0,212,255,0.12); color: var(--accent); border: 1px solid rgba(0,212,255,0.35); margin-right: 0.35rem; margin-bottom: 0.35rem; }
+    .note-cell { font-weight: 700; }
+    .note-ok { color: var(--ok); }
+    .note-pend { color: var(--muted); }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
+    .teacher-only { border-left: 4px solid var(--gold); }
+    .student-only { border-left: 4px solid var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="user-info">
+      <strong class="brand-name">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="7" width="10" height="10" rx="2" />
+            <path d="M9 1v6m6-6v6m-6 10v6m6-6v6M1 9h6m-6 6h6m10-6h6m-6 6h6" />
+            <circle cx="12" cy="12" r="1.5" />
+          </svg>
+        </span>
+        ElectroLab Virtual
+      </strong>
+      · <span id="userName">Cargando...</span>
+      <span class="badge" id="userRole"></span>
+    </div>
+    <button class="btn-out" id="logoutBtn">Cerrar sesión</button>
+  </header>
+
+  <main>
+    <h2 id="pageTitle">Aula Virtual</h2>
+
+    <div class="tabs" id="tabs"></div>
+
+    <!-- Estudiante: Contenidos -->
+    <section class="section" id="sec-contenidos">
+      <div class="card student-only">
+        <h3>Contenidos del Módulo</h3>
+        <div id="contenidosList"></div>
+        <p class="empty" id="contenidosEmpty">No hay contenidos publicados aún.</p>
+      </div>
+    </section>
+
+    <!-- Estudiante: Actividades + entrega -->
+    <section class="section" id="sec-actividades">
+      <div class="card student-only">
+        <h3>Actividades</h3>
+        <div id="actividadesList"></div>
+        <p class="empty" id="actividadesEmpty">No hay actividades publicadas.</p>
+      </div>
+      <div class="card student-only">
+        <h3>Entregar Actividad</h3>
+        <div class="row">
+          <select id="entregaActividad"></select>
+          <input id="entregaArchivo" type="file" aria-label="Adjuntar archivo (máximo 5 MB)" />
+        </div>
+        <textarea id="entregaRespuesta" placeholder="Comentario o respuesta (opcional)"></textarea>
+        <div class="hint">Puedes adjuntar un archivo de hasta 5 MB o escribir una respuesta.</div>
+        <button class="primary" id="btnEntregar">Entregar actividad</button>
+        <div id="entregaMsg" class="hint"></div>
+      </div>
+      <div class="card student-only">
+        <h3>Mis entregas</h3>
+        <table id="misEntregasTable">
+          <thead><tr><th>Actividad</th><th>Módulo</th><th>Créditos</th><th>Archivo</th><th>Nota</th><th>Observación</th><th>Entregado</th></tr></thead>
+          <tbody id="misEntregasBody"></tbody>
+        </table>
+        <p class="empty" id="misEntregasEmpty">Sin entregas aún.</p>
+      </div>
+    </section>
+
+    <!-- Estudiante: Notas -->
+    <section class="section" id="sec-notas">
+      <div class="card student-only">
+        <h3>Mis Notas</h3>
+        <table id="misNotasTable">
+          <thead><tr><th>Módulo</th><th>Créditos</th><th>Valor</th><th>Observación</th><th>Puesto por</th><th>Fecha</th></tr></thead>
+          <tbody id="misNotasBody"></tbody>
+        </table>
+        <p class="empty" id="misNotasEmpty">Sin notas registradas.</p>
+      </div>
+    </section>
+
+    <!-- Docente: Módulos académicos -->
+    <section class="section" id="sec-doc-modulos">
+      <div class="card teacher-only">
+        <h3>Registrar Módulo</h3>
+        <div class="row">
+          <input id="mNombre" type="text" placeholder="Nombre del módulo" maxlength="80" />
+          <input id="mCreditos" type="number" min="0.01" step="0.01" placeholder="Unidades de crédito (UC)" />
+        </div>
+        <button class="primary" id="btnCrearModulo">Registrar módulo</button>
+        <div id="mMsg" class="hint"></div>
+      </div>
+      <div class="card teacher-only">
+        <h3>Módulos registrados</h3>
+        <table>
+          <thead><tr><th>Módulo</th><th>Unidades de crédito</th><th>Registrado por</th><th>Fecha</th></tr></thead>
+          <tbody id="docModulosBody"></tbody>
+        </table>
+        <p class="empty" id="modulosEmpty">Aún no hay módulos registrados.</p>
+      </div>
+    </section>
+
+    <!-- Docente: Contenidos -->
+    <section class="section" id="sec-doc-contenidos">
+      <div class="card teacher-only">
+        <h3>Publicar Contenido</h3>
+        <div class="row">
+          <input id="cTitulo" type="text" placeholder="Título" />
+          <select id="cModulo"><option value="">Selecciona un módulo</option></select>
+        </div>
+        <div class="row">
+          <textarea id="cDescripcion" class="teacher-description" placeholder="Describe el contenido con detalle: objetivos, temas, materiales y orientaciones para el estudiante."></textarea>
+        </div>
+        <div class="row">
+          <input id="cUrl" type="text" placeholder="URL o enlace (opcional)" />
+        </div>
+        <button class="primary" id="btnPubContenido">Publicar contenido</button>
+        <div id="cMsg" class="hint"></div>
+      </div>
+      <div class="card teacher-only">
+        <h3>Contenidos publicados</h3>
+        <table id="docContenidosTable">
+          <thead><tr><th>Título</th><th>Módulo</th><th>Créditos</th><th>Creado por</th><th>Fecha</th><th></th></tr></thead>
+          <tbody id="docContenidosBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Docente: Actividades -->
+    <section class="section" id="sec-doc-actividades">
+      <div class="card teacher-only">
+        <h3>Crear Actividad</h3>
+        <div class="row">
+          <input id="aTitulo" type="text" placeholder="Título" />
+          <select id="aModulo"><option value="">Selecciona un módulo</option></select>
+        </div>
+        <div class="row">
+          <textarea id="aDescripcion" class="teacher-description" placeholder="Describe la actividad: instrucciones, pasos a desarrollar, materiales requeridos y criterios de entrega."></textarea>
+        </div>
+        <div class="row">
+          <input id="aFecha" type="date" aria-label="Fecha de entrega (opcional)" />
+        </div>
+        <button class="primary" id="btnCrearActividad">Crear actividad</button>
+        <div id="aMsg" class="hint"></div>
+      </div>
+      <div class="card teacher-only">
+        <h3>Actividades creadas</h3>
+        <table id="docActividadesTable">
+          <thead><tr><th>Título</th><th>Módulo</th><th>Créditos</th><th>Entrega</th><th>Creado por</th><th></th></tr></thead>
+          <tbody id="docActividadesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Docente: Entregas y notas -->
+    <section class="section" id="sec-doc-entregas">
+      <div class="card teacher-only">
+        <h3>Entregas por actividad</h3>
+        <div class="row">
+          <select id="entActividad"></select>
+          <button class="secondary small" id="btnCargarEntregas">Cargar entregas</button>
+        </div>
+        <table id="docEntregasTable">
+          <thead><tr><th>Estudiante</th><th>Archivo</th><th>Respuesta</th><th>Nota</th><th>Calificar</th></tr></thead>
+          <tbody id="docEntregasBody"></tbody>
+        </table>
+        <p class="empty" id="docEntregasEmpty">Selecciona una actividad.</p>
+      </div>
+    </section>
+
+    <!-- Docente: Notas por módulo -->
+    <section class="section" id="sec-doc-notas">
+      <div class="card teacher-only">
+        <h3>Colocar Nota por Módulo</h3>
+        <div class="row">
+          <select id="nEstudiante"></select>
+          <select id="nModulo"><option value="">Selecciona un módulo</option></select>
+          <input id="nValor" type="number" min="0" max="100" placeholder="Valor (0-100)" />
+        </div>
+        <div class="row">
+          <input id="nObs" type="text" placeholder="Observación (opcional)" />
+          <button class="primary" id="btnColocarNota">Colocar nota</button>
+        </div>
+        <div id="nMsg" class="hint"></div>
+      </div>
+      <div class="card teacher-only">
+        <h3>Todas las notas</h3>
+        <table id="docNotasTable">
+          <thead><tr><th>Estudiante</th><th>Módulo</th><th>Créditos</th><th>Nota</th><th>Observación</th><th>Puesto por</th><th>Fecha</th></tr></thead>
+          <tbody id="docNotasBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = "/api";
+    let user = null;
+
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+    function renderArchivo(archivo) {
+      if (archivo && typeof archivo === "object" && archivo.nombre && archivo.base64) {
+        return `<a href="data:application/octet-stream;base64,${archivo.base64}" download="${esc(archivo.nombre)}" style="color:var(--accent)">Descargar ${esc(archivo.nombre)}</a>`;
+      }
+      return esc(archivo) || "-";
+    }
+
+    async function archivoABase64(file) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 32768) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
+      }
+      return btoa(binary);
+    }
+
+    async function req(path, opts = {}) {
+      try {
+        const res = await fetch(`${API}${path}`, {
+          headers: { "Content-Type": "application/json", ...opts.headers },
+          ...opts
+        });
+        if (res.status === 401) { window.location.href = "/login.html"; return null; }
+        return await res.json();
+      } catch (e) {
+        console.error("API error", path, e);
+        return null;
+      }
+    }
+
+    async function loadUser() {
+      const data = await req("/me");
+      if (!data) { window.location.href = "/login.html"; return; }
+      user = data;
+      document.getElementById("userName").textContent = user.fullName;
+      document.getElementById("userRole").textContent = user.role;
+      buildTabs(user.role);
+      if (user.role === "docente") { loadDocData(); }
+      else { loadEstData(); }
+    }
+
+    function buildTabs(role) {
+      const tabsEl = document.getElementById("tabs");
+      const sections = document.querySelectorAll(".section");
+      sections.forEach(s => s.classList.remove("active"));
+      tabsEl.innerHTML = "";
+      const addTab = (label, sectionId) => {
+        const b = document.createElement("button");
+        b.className = "tab";
+        b.textContent = label;
+        b.onclick = () => {
+          document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+          b.classList.add("active");
+          sections.forEach(s => s.classList.remove("active"));
+          document.getElementById(sectionId).classList.add("active");
+        };
+        tabsEl.appendChild(b);
+        return b;
+      };
+      if (role === "docente") {
+        addTab("Módulos", "sec-doc-modulos").click();
+        addTab("Contenidos", "sec-doc-contenidos");
+        addTab("Actividades", "sec-doc-actividades");
+        addTab("Entregas", "sec-doc-entregas");
+        addTab("Notas", "sec-doc-notas");
+        document.getElementById("pageTitle").textContent = "Panel Docente";
+      } else {
+        addTab("Contenidos", "sec-contenidos").click();
+        addTab("Actividades", "sec-actividades");
+        addTab("Mis Notas", "sec-notas");
+        document.getElementById("pageTitle").textContent = "Mi Aula";
+      }
+    }
+
+    /* ---------- Estudiante ---------- */
+    async function loadEstData() {
+      const [contenidos, actividades, misEntregas, misNotas] = await Promise.all([
+        req("/contenidos"), req("/actividades"), req("/entregas/mis"), req("/notas")
+      ]);
+      renderContenidosEst(contenidos);
+      renderActividadesEst(actividades);
+      renderMisEntregas(misEntregas, actividades);
+      renderMisNotas(misNotas);
+      setupEntregaSelect(actividades);
+    }
+
+    function renderContenidosEst(list) {
+      const box = document.getElementById("contenidosList");
+      const empty = document.getElementById("contenidosEmpty");
+      box.innerHTML = "";
+      if (!list || list.length === 0) { empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      list.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "card student-only";
+        card.innerHTML = `<div class="row"><div><strong>${esc(c.titulo)}</strong><div class="tag">${esc(c.modulo)} · ${esc(c.creditos)} UC</div></div></div>
+          <p style="margin:0.4rem 0;font-size:0.85rem;color:var(--muted)">${esc(c.descripcion)}</p>
+          ${c.url ? `<div class="hint">Enlace: <a href="${esc(c.url)}" target="_blank" style="color:var(--accent)">${esc(c.url)}</a></div>` : ""}`;
+        box.appendChild(card);
+      });
+    }
+
+    function renderActividadesEst(list) {
+      const box = document.getElementById("actividadesList");
+      const empty = document.getElementById("actividadesEmpty");
+      box.innerHTML = "";
+      if (!list || list.length === 0) { empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      list.forEach(a => {
+        const card = document.createElement("div");
+        card.className = "card student-only";
+        card.innerHTML = `<div class="row"><div><strong>${esc(a.titulo)}</strong><div class="tag">${esc(a.modulo)} · ${esc(a.creditos)} UC</div></div></div>
+          <p style="margin:0.4rem 0;font-size:0.85rem;color:var(--muted)">${esc(a.descripcion)}</p>
+          ${a.fechaEntrega ? `<div class="hint">Entrega antes: ${esc(a.fechaEntrega)}</div>` : ""}`;
+        box.appendChild(card);
+      });
+    }
+
+    function setupEntregaSelect(list) {
+      const sel = document.getElementById("entregaActividad");
+      sel.innerHTML = '<option value="">Selecciona actividad</option>';
+      (list || []).forEach(a => {
+        const o = document.createElement("option"); o.value = a.id; o.textContent = a.titulo + " (" + a.modulo + ")"; sel.appendChild(o);
+      });
+    }
+
+    document.getElementById("btnEntregar").addEventListener("click", async () => {
+      const sel = document.getElementById("entregaActividad");
+      const actividadId = Number(sel.value);
+      const inputArchivo = document.getElementById("entregaArchivo");
+      const file = inputArchivo.files[0];
+      const respuesta = document.getElementById("entregaRespuesta").value.trim();
+      const msg = document.getElementById("entregaMsg");
+      if (!actividadId) { msg.textContent = "Selecciona una actividad"; msg.style.color = "var(--bad)"; return; }
+      if (file && file.size > 5 * 1024 * 1024) { msg.textContent = "El archivo no puede superar los 5 MB."; msg.style.color = "var(--bad)"; return; }
+      const archivo = file ? { nombre: file.name, base64: await archivoABase64(file) } : "";
+      const data = await req(`/entregas/${actividadId}`, { method: "POST", body: JSON.stringify({ archivo, respuesta }) });
+      if (data && data.id) {
+        msg.textContent = "Entrega registrada correctamente."; msg.style.color = "var(--ok)";
+        inputArchivo.value = "";
+        document.getElementById("entregaRespuesta").value = "";
+        loadEstData();
+      } else {
+        msg.textContent = (data && data.error) || "Error al entregar"; msg.style.color = "var(--bad)";
+      }
+    });
+
+    async function renderMisEntregas(list, actividades) {
+      const body = document.getElementById("misEntregasBody");
+      const empty = document.getElementById("misEntregasEmpty");
+      body.innerHTML = "";
+      if (!list || list.length === 0) { empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      const byId = Object.fromEntries((actividades || []).map(a => [a.id, a]));
+      list.forEach(e => {
+        const a = byId[e.actividadId];
+        const notaCell = e.nota != null ? `<span class="note-cell note-ok">${e.nota}</span>` : `<span class="note-cell note-pend">Sin calificar</span>`;
+        body.innerHTML += `<tr><td>${esc(a ? a.titulo : "-")}</td><td>${esc(a ? a.modulo : "-")}</td><td>${a ? `${esc(a.creditos)} UC` : "-"}</td><td>${renderArchivo(e.archivo)}</td><td>${notaCell}</td><td>${esc(e.observacion) || "-"}</td><td>${new Date(e.entregadoEn).toLocaleString()}</td></tr>`;
+      });
+    }
+
+    async function renderMisNotas(list) {
+      const body = document.getElementById("misNotasBody");
+      const empty = document.getElementById("misNotasEmpty");
+      body.innerHTML = "";
+      if (!list || list.length === 0) { empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      list.forEach(n => {
+        body.innerHTML += `<tr><td>${esc(n.modulo)}</td><td>${esc(n.creditos)} UC</td><td class="note-cell note-ok">${n.valor}</td><td>${esc(n.observacion) || "-"}</td><td>${esc(n.puestoPor)}</td><td>${new Date(n.puestoEn).toLocaleString()}</td></tr>`;
+      });
+    }
+
+    /* ---------- Docente ---------- */
+    async function loadDocData() {
+      await Promise.all([loadDocModulos(), loadDocEstudiantes()]);
+      await Promise.all([loadDocContenidos(), loadDocActividades(), loadDocNotas()]);
+      setupEntActividadSelect();
+    }
+
+    async function loadDocModulos() {
+      const list = await req("/modulos");
+      const body = document.getElementById("docModulosBody");
+      const empty = document.getElementById("modulosEmpty");
+      body.innerHTML = "";
+      const options = ['<option value="">Selecciona un módulo</option>'];
+      (list || []).forEach(m => {
+        options.push(`<option value="${m.id}">${esc(m.nombre)} (${esc(m.creditos)} UC)</option>`);
+        body.innerHTML += `<tr><td>${esc(m.nombre)}</td><td>${esc(m.creditos)} UC</td><td>${esc(m.creadoPor)}</td><td>${new Date(m.creadoEn).toLocaleString()}</td></tr>`;
+      });
+      ["cModulo", "aModulo", "nModulo"].forEach(id => {
+        document.getElementById(id).innerHTML = options.join("");
+      });
+      empty.style.display = list && list.length ? "none" : "block";
+    }
+
+    document.getElementById("btnCrearModulo").addEventListener("click", async () => {
+      const nombre = document.getElementById("mNombre").value.trim();
+      const creditos = document.getElementById("mCreditos").value;
+      const msg = document.getElementById("mMsg");
+      if (!nombre || !creditos || !Number.isFinite(Number(creditos)) || Number(creditos) <= 0) {
+        msg.textContent = "Ingresa el nombre y las unidades de crédito del módulo.";
+        msg.style.color = "var(--bad)";
+        return;
+      }
+      const data = await req("/modulos", { method: "POST", body: JSON.stringify({ nombre, creditos }) });
+      if (data && data.id) {
+        msg.textContent = "Módulo registrado; sus créditos se usarán en contenidos, actividades y notas.";
+        msg.style.color = "var(--ok)";
+        document.getElementById("mNombre").value = "";
+        document.getElementById("mCreditos").value = "";
+        await loadDocModulos();
+      } else {
+        msg.textContent = (data && data.error) || "No se pudo registrar el módulo.";
+        msg.style.color = "var(--bad)";
+      }
+    });
+
+    async function loadDocContenidos() {
+      const list = await req("/contenidos");
+      const body = document.getElementById("docContenidosBody");
+      body.innerHTML = "";
+      (list || []).forEach(c => {
+        body.innerHTML += `<tr><td>${esc(c.titulo)}</td><td>${esc(c.modulo)}</td><td>${esc(c.creditos)} UC</td><td>${esc(c.creadoPor)}</td><td>${new Date(c.creadoEn).toLocaleString()}</td><td><button class="danger small" onclick="eliminarContenido(${c.id})">Eliminar</button></td></tr>`;
+      });
+    }
+
+    document.getElementById("btnPubContenido").addEventListener("click", async () => {
+      const titulo = document.getElementById("cTitulo").value.trim();
+      const moduloId = document.getElementById("cModulo").value;
+      const descripcion = document.getElementById("cDescripcion").value.trim();
+      const url = document.getElementById("cUrl").value.trim();
+      const msg = document.getElementById("cMsg");
+      const data = await req("/contenidos", { method: "POST", body: JSON.stringify({ titulo, descripcion, moduloId, url }) });
+      if (data && data.id) { msg.textContent = "Contenido publicado."; msg.style.color = "var(--ok)"; loadDocContenidos(); }
+      else { msg.textContent = (data && data.error) || "Error"; msg.style.color = "var(--bad)"; }
+    });
+    window.eliminarContenido = async (id) => {
+      if (!confirm("Eliminar este contenido?")) return;
+      await req(`/contenidos/${id}`, { method: "DELETE" });
+      loadDocContenidos();
+    };
+
+    async function loadDocActividades() {
+      const list = await req("/actividades");
+      const body = document.getElementById("docActividadesBody");
+      body.innerHTML = "";
+      (list || []).forEach(a => {
+        body.innerHTML += `<tr><td>${esc(a.titulo)}</td><td>${esc(a.modulo)}</td><td>${esc(a.creditos)} UC</td><td>${esc(a.fechaEntrega) || "-"}</td><td>${esc(a.creadoPor)}</td><td><button class="danger small" onclick="eliminarActividad(${a.id})">Eliminar</button></td></tr>`;
+      });
+    }
+
+    document.getElementById("btnCrearActividad").addEventListener("click", async () => {
+      const titulo = document.getElementById("aTitulo").value.trim();
+      const moduloId = document.getElementById("aModulo").value;
+      const descripcion = document.getElementById("aDescripcion").value.trim();
+      const fechaEntrega = document.getElementById("aFecha").value.trim();
+      const msg = document.getElementById("aMsg");
+      const data = await req("/actividades", { method: "POST", body: JSON.stringify({ titulo, descripcion, moduloId, fechaEntrega }) });
+      if (data && data.id) { msg.textContent = "Actividad creada."; msg.style.color = "var(--ok)"; loadDocActividades(); setupEntActividadSelect(); }
+      else { msg.textContent = (data && data.error) || "Error"; msg.style.color = "var(--bad)"; }
+    });
+    window.eliminarActividad = async (id) => {
+      if (!confirm("Eliminar esta actividad?")) return;
+      await req(`/actividades/${id}`, { method: "DELETE" });
+      loadDocActividades(); setupEntActividadSelect();
+    };
+
+    async function setupEntActividadSelect() {
+      const list = await req("/actividades");
+      const sel = document.getElementById("entActividad");
+      sel.innerHTML = '<option value="">Selecciona actividad</option>';
+      (list || []).forEach(a => { const o = document.createElement("option"); o.value = a.id; o.textContent = a.titulo + " (" + a.modulo + ")"; sel.appendChild(o); });
+    }
+
+    document.getElementById("btnCargarEntregas").addEventListener("click", async () => {
+      const sel = document.getElementById("entActividad");
+      const id = Number(sel.value);
+      if (!id) return;
+      const list = await req(`/entregas/actividad/${id}`);
+      const body = document.getElementById("docEntregasBody");
+      const empty = document.getElementById("docEntregasEmpty");
+      body.innerHTML = "";
+      if (!list || list.length === 0) { empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      list.forEach(e => {
+        body.innerHTML += `<tr>
+          <td>${esc(e.estudiante)}</td>
+          <td>${renderArchivo(e.archivo)}</td>
+          <td>${esc(e.respuesta) || "-"}</td>
+          <td>${e.nota != null ? `<span class="note-cell note-ok">${e.nota}</span>` : `<span class="note-cell note-pend">-</span>`}</td>
+          <td><input type="number" id="nota-${e.id}" min="0" max="100" value="${e.nota != null ? e.nota : ""}" placeholder="0-100" style="width:70px"/>
+          <button class="small" onclick="calificarEntrega(${e.id})">Guardar</button></td>
+        </tr>`;
+      });
+    });
+
+    window.calificarEntrega = async (id) => {
+      const inp = document.getElementById(`nota-${id}`);
+      const obs = prompt("Observación (opcional):", "");
+      const data = await req(`/entregas/${id}/nota`, { method: "POST", body: JSON.stringify({ nota: inp.value, observacion: obs || "" }) });
+      if (data && data.id != null) { alert("Nota guardada"); } else alert((data && data.error) || "Error");
+    };
+
+    async function loadDocNotas() {
+      const list = await req("/notas");
+      const body = document.getElementById("docNotasBody");
+      body.innerHTML = "";
+      const estudiantes = await req("/estudiantes");
+      const nombres = Object.fromEntries((estudiantes || []).map(e => [e.id, e.fullName]));
+      (list || []).forEach(n => {
+        body.innerHTML += `<tr><td>${esc(nombres[n.estudianteId] || "Estudiante")}</td><td>${esc(n.modulo)}</td><td>${esc(n.creditos)} UC</td><td class="note-cell note-ok">${n.valor}</td><td>${esc(n.observacion) || "-"}</td><td>${esc(n.puestoPor)}</td><td>${new Date(n.puestoEn).toLocaleString()}</td></tr>`;
+      });
+    }
+
+    async function loadDocEstudiantes() {
+      const sel = document.getElementById("nEstudiante");
+      const list = await req("/estudiantes");
+      sel.innerHTML = '<option value="">Selecciona un estudiante</option>';
+      (list || []).forEach(e => {
+        const o = document.createElement("option");
+        o.value = e.id;
+        o.textContent = `${e.fullName} (${e.username})`;
+        sel.appendChild(o);
+      });
+    }
+
+    document.getElementById("btnColocarNota").addEventListener("click", async () => {
+      const estudianteId = document.getElementById("nEstudiante").value;
+      const moduloId = document.getElementById("nModulo").value;
+      const valor = document.getElementById("nValor").value;
+      const obs = document.getElementById("nObs").value.trim();
+      const msg = document.getElementById("nMsg");
+      if (!estudianteId || !moduloId || valor === "") { msg.textContent = "Completa estudiante, módulo y valor"; msg.style.color = "var(--bad)"; return; }
+      if (!Number.isFinite(Number(valor)) || Number(valor) < 0 || Number(valor) > 100) { msg.textContent = "La nota debe estar entre 0 y 100."; msg.style.color = "var(--bad)"; return; }
+      const data = await req("/notas", { method: "POST", body: JSON.stringify({ estudianteId, moduloId, valor, observacion: obs }) });
+      if (data && data.id) { msg.textContent = "Nota colocada."; msg.style.color = "var(--ok)"; loadDocNotas(); }
+      else { msg.textContent = (data && data.error) || "Error"; msg.style.color = "var(--bad)"; }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await req("/logout", { method: "POST" });
+      window.location.href = "/login.html";
+    });
+
+    loadUser();
+  </script>
+</body>
+</html>
