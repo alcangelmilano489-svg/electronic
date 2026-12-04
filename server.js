@@ -4,11 +4,14 @@ import connectPgSimple from "connect-pg-simple";
 import bcrypt from "bcrypt";
 import { Pool } from "pg";
 import { rateLimit } from "express-rate-limit";
+import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const MAX_GRADE = 100;
 const PgSessionStore = connectPgSimple(session);
+const PUBLIC_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "public");
+const SESSION_SECRET = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
 
 export async function initializeDatabase(pool, env = process.env) {
   await pool.query(`
@@ -116,7 +119,7 @@ export function createApp({ pool, sessionStore } = {}) {
       createTableIfMissing: true,
       tableName: "user_sessions"
     }),
-    secret: process.env.SESSION_SECRET || "local-only-secret-change-before-deploy",
+    secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -475,7 +478,8 @@ export function createApp({ pool, sessionStore } = {}) {
     });
   }));
 
-  app.use(express.static("public"));
+  app.use(express.static(PUBLIC_DIR));
+  app.get("/", (req, res) => res.sendFile(resolve(PUBLIC_DIR, "login.html")));
   app.use((error, req, res, next) => {
     console.error("Error en solicitud:", error);
     if (res.headersSent) return next(error);

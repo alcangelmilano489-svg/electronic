@@ -4,21 +4,21 @@ La aplicación utiliza PostgreSQL para conservar usuarios, módulos, contenidos,
 
 ## Antes de publicar
 
-1. Crea un repositorio **privado y vacío** en GitHub, por ejemplo `electrolab-virtual`. El repositorio local ya está inicializado en esta carpeta y el proyecto está listo para subir. Desde PowerShell, conecta el remoto y publica la rama `main`:
+1. El código se publica en la rama `main` de [alcangelmilano489-svg/electronic](https://github.com/alcangelmilano489-svg/electronic), incluidas las carpetas `public/` y `test/`.
+2. En Render, selecciona **New > Blueprint**, conecta ese repositorio, elige la rama `main` y aplica el Blueprint. Deja **Root Directory** vacío para usar la raíz del repositorio y la ruta del Blueprint como `render.yaml`.
+3. Configura los valores solicitados por Render:
+   - `TEACHER_USERNAME`: requerido al crear la primera cuenta docente; de 3 a 30 caracteres, solo letras minúsculas, números, punto, guion o guion bajo.
+   - `TEACHER_PASSWORD`: requerido junto al nombre de usuario; de 12 a 72 caracteres. Usa un secreto único y privado.
+4. El Blueprint crea el servicio web Node.js y PostgreSQL en el plan gratuito y enlaza `DATABASE_URL` automáticamente. También genera `SESSION_SECRET` y establece `NODE_ENV=production`. Render asigna `PORT`; no lo configures manualmente. `TEACHER_NAME` es opcional y tiene un valor predeterminado.
+5. Espera a que el servicio quede **Live**. Abre la URL `onrender.com` que Render muestra (el nombre configurado es `electrolab-virtual`) y verifica que `/health` responda `{"ok":true}`. La ruta `/` muestra el inicio de sesión.
 
-   ```powershell
-   Set-Location "C:\Users\Usuario\Desktop\sitema de eletronica\aula-electronica"
-   git remote add origin https://github.com/TU_USUARIO/electrolab-virtual.git
-   git push -u origin main
-   ```
+La aplicación requiere `DATABASE_URL` y, en producción, `SESSION_SECRET` de al menos 32 caracteres. En una base nueva también requiere `TEACHER_USERNAME` y `TEACHER_PASSWORD` para crear la cuenta docente inicial. No publiques estos valores ni los compartas en el repositorio o por chat. Cuando la cuenta ya existe, los despliegues siguientes conservan su contraseña almacenada.
 
-   Sustituye `TU_USUARIO` por tu usuario de GitHub. Si Git solicita autenticación, complétala en el navegador; no pongas contraseñas en el comando.
-2. Desde Render, crea un **Blueprint** y conecta ese repositorio. Render leerá el archivo `render.yaml`.
-3. El Blueprint solicita `TEACHER_USERNAME` y `TEACHER_PASSWORD`. El nombre debe tener entre 3 y 30 caracteres válidos; la contraseña, entre 12 y 72 caracteres. Configura esos valores como secretos privados en Render y no los compartas en el repositorio ni por chat.
-4. El Blueprint está configurado con los planes gratuitos para la web y PostgreSQL. El servicio web gratuito se duerme tras 15 minutos sin tráfico y puede tardar cerca de un minuto en iniciar al recibir una visita. La base gratuita tiene un límite de 1 GB, vence 30 días después de crearla y no ofrece copias de seguridad; hay 14 días adicionales para actualizarla antes de que Render elimine los datos. Úsalo solo para una prueba temporal, no para el semestre ni para datos importantes.
-5. Confirma la creación de los recursos y espera a que el despliegue indique que está listo. La ruta `/health` debe responder `{"ok":true}`.
+### Configuración manual (Web Service)
 
-Render genera `SESSION_SECRET` automáticamente. `DATABASE_URL` se enlaza al PostgreSQL del Blueprint. Para proteger la cuenta docente, el primer arranque crea ese usuario solo si todavía no existe; los despliegues siguientes conservan la contraseña almacenada. Guarda la contraseña docente en un gestor seguro.
+Si no usas Blueprint, crea primero una base PostgreSQL gratuita en la región Oregon y copia su **Internal Database URL**. Crea luego un **Web Service** desde el repositorio y configura: rama `main`, raíz vacía, runtime Node, build command `npm ci`, start command `npm start`, plan Free y health check path `/health`. Añade `DATABASE_URL` con la URL interna, `SESSION_SECRET` aleatorio de al menos 32 caracteres, `NODE_ENV=production`, `TEACHER_USERNAME` y `TEACHER_PASSWORD`; Render proporciona `PORT`. Define `TEACHER_NAME` solo si quieres cambiar el nombre predeterminado.
+
+El servicio web gratuito se suspende tras 15 minutos sin tráfico y puede tardar cerca de un minuto en reactivarse. La base gratuita tiene límite de 1 GB, vence 30 días después de crearla y no ofrece copias de seguridad; úsala solo para pruebas temporales, no para datos importantes.
 
 ## Después del despliegue
 

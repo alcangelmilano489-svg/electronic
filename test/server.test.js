@@ -81,6 +81,14 @@ test("persists learning data and restricts student views to their own grades", a
   const health = await fetch(`${server.baseUrl}/health`);
   assert.equal(health.status, 200);
 
+  const homepage = await fetch(`${server.baseUrl}/`);
+  assert.equal(homepage.status, 200);
+  assert.match(await homepage.text(), /Aula Virtual — Electrónica/);
+
+  const classroom = await fetch(`${server.baseUrl}/aula.html`);
+  assert.equal(classroom.status, 200);
+  assert.match(await classroom.text(), /Panel — ElectroLab Virtual/);
+
   const registered = await post(server.baseUrl, "/api/registro", {
     username: "alumna01",
     fullName: "Alumna Uno",
